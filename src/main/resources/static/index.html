@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+ <title>JUEGA YA – Canchas, jugadores y partidos</title>
+
+ <link rel="stylesheet" href="/css/estilos.css">
+
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+ <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<style>
+:root{--bg:#F2F6F7;--surface:#FFFFFF;--ink:#0E2A38;--muted:#52707F;--line:#D3E0E5;--lake:#0B3C5D;--lake-soft:#CFE4EE;--grass:#1F7A4D;--ichu:#F2B705;--ichu-ink:#3A2C00;--land:#E6EEDF;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1A22;--surface:#11262F;--ink:#E7F1F4;--muted:#8FAAB6;--line:#233C48;--lake:#7FC1E3;--lake-soft:#16384A;--grass:#4CC38A;--land:#15281F;--ichu-ink:#3A2C00}}
+:root[data-theme="dark"]{--bg:#0A1A22;--surface:#11262F;--ink:#E7F1F4;--muted:#8FAAB6;--line:#233C48;--lake:#7FC1E3;--lake-soft:#16384A;--grass:#4CC38A;--land:#15281F;--ichu-ink:#3A2C00}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+ margin:0;color:var(--ink);font:400 16px/1.5 Barlow,system-ui,sans-serif;
+ background-color:var(--bg);
+ background-image:
+  linear-gradient(180deg,rgba(242,246,247,.70),rgba(242,246,247,.88)),
+  url("/img/fondo-deportes.jpg");
+ background-position:center;
+ background-size:cover;
+ background-repeat:no-repeat;
+ background-attachment:fixed;
+}
+@media (prefers-color-scheme:dark){
+ :root:not([data-theme="light"]) body{
+  background-image:
+   linear-gradient(180deg,rgba(10,26,34,.76),rgba(10,26,34,.90)),
+   url("/img/fondo-deportes.jpg");
+ }
+}
+:root[data-theme="dark"] body{
+ background-image:
+  linear-gradient(180deg,rgba(10,26,34,.76),rgba(10,26,34,.90)),
+  url("/img/fondo-deportes.jpg");
+}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.05}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{
+ background:linear-gradient(120deg,rgba(8,52,79,.98),rgba(11,74,82,.96) 55%,rgba(9,58,72,.98));
+ color:#fff;border-bottom:3px solid rgba(242,183,5,.92);
+ box-shadow:0 12px 34px rgba(5,30,45,.22);
+ backdrop-filter:blur(10px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) header{background:linear-gradient(120deg,#082633,#0b3540 60%,#07222c);color:#E7F1F4}}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.logo{font:800 29px "Barlow Condensed",sans-serif;letter-spacing:1px;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+.logo b{color:var(--ichu)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{
+ background:transparent;color:inherit;border:0;padding:9px 15px;
+ font:600 15px Barlow,sans-serif;border-radius:999px;cursor:pointer;
+ transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+nav button:hover{background:rgba(255,255,255,.14)}
+nav button[aria-selected="true"]{background:#fff;color:#0B3C5D;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.hero{padding:26px 0 40px}
+.hero h1{font-size:clamp(40px,7vw,72px);font-weight:800;max-width:14ch;text-shadow:0 4px 26px rgba(0,0,0,.18)}
+.hero p{margin:12px 0 0;max-width:46ch;opacity:.92;font-size:17px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.seg{display:flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:inherit;font:600 14px Barlow,sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ichu);color:var(--ichu-ink)}
+button:focus-visible{outline:3px solid var(--ichu);outline-offset:2px}
+main{padding:26px 0 50px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+/* Visitantes: solo se muestra el mapa de Puno, sin el listado de canchas. */
+#canchas.solo-mapa .grid{grid-template-columns:1fr}
+#canchas.solo-mapa .list,
+#canchas.solo-mapa .detail{display:none}
+#canchas.solo-mapa #mapa{height:540px}
+@media (max-width:820px){#canchas.solo-mapa #mapa{height:380px}}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{
+ background:var(--surface);border:1px solid var(--line);border-radius:16px;
+ padding:15px 17px;text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer;
+ box-shadow:0 6px 22px rgba(7,35,52,.07);
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(7,35,52,.14);border-color:var(--grass)}
+.card[aria-current="true"]{border-color:var(--grass);box-shadow:inset 4px 0 0 var(--grass),0 12px 28px rgba(7,35,52,.14)}
+.card h3{font-size:22px}
+.meta{color:var(--muted);font-size:14px;margin-top:4px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--lake-soft);color:var(--lake)}
+.tag.g{background:var(--land);color:var(--grass)}
+.price{float:right;font:700 20px "Barlow Condensed",sans-serif;color:var(--grass)}
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 34px rgba(7,35,52,.12)}
+.mapbox svg{display:block;width:100%;height:auto}
+.pin{cursor:pointer}
+.pin:focus-visible circle{stroke:var(--ichu);stroke-width:4}
+.detail{padding:16px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+.detail h2{font-size:28px}
+.cta{
+ background:linear-gradient(135deg,var(--grass),#2a9463);color:#fff;border:0;
+ border-radius:12px;padding:12px 22px;font:600 16px Barlow,sans-serif;cursor:pointer;
+ box-shadow:0 8px 20px rgba(31,122,77,.28);
+ transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+.cta:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(31,122,77,.34);filter:brightness(1.04)}
+.cta:active{transform:scale(.98)}
+.cta[disabled]{background:var(--muted);box-shadow:none;cursor:not-allowed}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.buscar-top{
+ display:flex;align-items:center;gap:8px;width:100%;max-width:580px;
+ margin:0 0 14px;padding:8px;
+ background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);
+ border-radius:12px;backdrop-filter:blur(8px);
+}
+.buscar-top[hidden]{display:none}
+.buscar-top-label{
+ padding-left:4px;white-space:nowrap;
+ font:700 11px Barlow,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+ color:rgba(255,255,255,.8);
+}
+.buscar-top input{
+ flex:1;min-width:0;height:36px;margin:0;padding:0 12px;outline:none;
+ border:1px solid transparent;border-radius:8px;
+ background:#fff;color:#0B3C5D;font:500 14px Barlow,sans-serif;
+}
+.buscar-top input:focus{border-color:var(--ichu);box-shadow:0 0 0 3px rgba(242,183,5,.28)}
+.buscar-top button{
+ height:36px;padding:0 16px;border:0;border-radius:8px;cursor:pointer;
+ background:var(--grass);color:#fff;white-space:nowrap;
+ font:700 14px Barlow,sans-serif;
+}
+.buscar-top button:hover{filter:brightness(1.06)}
+.buscar-top button:active{transform:scale(.98)}
+@media (max-width:560px){
+ .buscar-top{flex-wrap:wrap}
+ .buscar-top-label{width:100%;padding-left:2px}
+ .buscar-top input{flex:1 1 160px}
+}
+.persona-fila{
+ display:flex;justify-content:space-between;gap:12px;align-items:center;
+ flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;
+ padding:12px 14px;background:var(--surface);
+}
+.persona-fila + .persona-fila{margin-top:10px}
+.persona-datos{display:flex;flex-direction:column;gap:3px;min-width:0}
+.persona-datos b{font-size:16px}
+.persona-acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.persona-vacio{padding:16px;text-align:center;color:var(--muted)}
+select{font:500 15px Barlow,sans-serif;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.player{
+ background:var(--surface);border:1px solid var(--line);border-radius:16px;
+ padding:14px;display:flex;gap:12px;align-items:center;
+ box-shadow:0 6px 22px rgba(7,35,52,.07);
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.player:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(7,35,52,.14);border-color:var(--grass)}
+.av{width:46px;height:46px;border-radius:50%;background:var(--lake);color:#fff;display:grid;place-items:center;font:700 20px "Barlow Condensed",sans-serif;flex:none}
+.lvl{display:flex;gap:3px;margin-top:6px}
+.lvl i{width:18px;height:6px;border-radius:3px;background:var(--line)}
+.lvl i.on{background:var(--ichu)}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.top{flex-wrap:wrap;gap:12px}
+.filtro-mapa{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filter-label{font:600 14px Barlow,sans-serif;opacity:.9}
+.filter-hint{margin:0;font-size:14px;opacity:.85}
+.auth{display:flex;align-items:center;gap:10px;font:600 14px Barlow,sans-serif}
+.auth .who{opacity:.92}
+.auth-btn{
+ background:linear-gradient(135deg,#ffd04a,var(--ichu));color:var(--ichu-ink);
+ border:0;border-radius:999px;padding:10px 18px;font:700 14px Barlow,sans-serif;
+ cursor:pointer;box-shadow:0 6px 16px rgba(242,183,5,.28);
+ transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+.auth-btn:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(242,183,5,.34);filter:brightness(1.03)}
+.auth-btn.ghost{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.55)}
+#mapa{height:430px;width:100%;background:var(--land)}
+.leaflet-container{font:inherit;z-index:0}
+.map-pin{background:transparent;border:0}
+.map-pin span{display:block;width:100%;height:100%;border-radius:50%;background:var(--grass);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.map-pin.sel span{background:var(--ichu)}
+.tag.ok{background:var(--grass);color:#fff}
+.btn-ghost{background:var(--line);color:var(--ink);border:0;border-radius:10px;padding:11px 18px;font:600 15px Barlow,sans-serif;cursor:pointer}
+dialog.modal{
+ border:0;border-radius:20px;padding:0;max-width:420px;width:calc(100% - 32px);
+ background:var(--surface);color:var(--ink);box-shadow:0 28px 80px rgba(0,0,0,.45);
+ position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);
+ margin:0;max-height:calc(100vh - 32px);overflow:auto;
+}
+dialog.modal::backdrop{background:rgba(4,20,28,.62);backdrop-filter:blur(3px)}
+.modal form{padding:24px;display:flex;flex-direction:column;gap:12px}
+.modal h2{font-size:30px}
+.modal .hint{
+ margin:0;color:var(--muted);font-size:14px;line-height:1.55;
+ padding:10px 12px;border-radius:10px;background:var(--bg);
+ border:1px solid var(--line);
+}
+.modal .hint b{color:var(--ink);letter-spacing:.02em}
+.modal label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.modal input{font:500 15px Barlow,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.modal .error{margin:0;padding:10px 12px;border-radius:8px;background:#fee4e2;color:#b42318;font-size:14px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.modal select{font:500 15px Barlow,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.modal textarea{font:500 15px Barlow,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;min-height:84px}
+#regCanchaCampos{display:flex;flex-direction:column;gap:12px}
+#regCanchaCampos[hidden]{display:none}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.filtros-jugadores{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+.filtros-jugadores select{flex:0 0 auto;white-space:nowrap}
+#jugs{display:flex;flex-direction:column;gap:24px}
+.grupo-jugadores{display:flex;flex-direction:column;gap:10px}
+.grupo-titulo{font-size:26px;display:flex;align-items:center;gap:10px;margin:0}
+.grupo-titulo::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--grass);flex:none}
+.grupo-jugadores.mujeres .grupo-titulo::before{background:#c2185b}
+.grupo-titulo .meta{margin:0}
+.player .p-info{flex:1;min-width:0}
+.rank{font:800 22px "Barlow Condensed",sans-serif;color:var(--muted)}
+.tag.bad{background:#fee4e2;color:#b42318}
+.tag.pend{background:#fff4d6;color:#7a5b00}
+.tag.aviso{background:#ffe9a8;color:#6b4e00}
+.tag.pub{background:var(--grass);color:#fff}
+.tag.pago{background:var(--lake-soft);color:var(--lake)}
+.modal-body{padding:24px;display:flex;flex-direction:column;gap:12px}
+#interesadosModal{max-width:520px}
+.contacto{display:flex;gap:8px;flex-wrap:wrap}
+.contacto a{text-decoration:none}
+.tel-link{font-weight:700}
+.slot.nota{opacity:.8}
+.panel-head{margin-bottom:16px}
+.panel-head h2{font-size:34px}
+.panel-head .meta{max-width:70ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:0 10px 30px rgba(7,35,52,.09)}
+.panel h2{font-size:26px;margin-bottom:12px}
+.grid-reserva{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+.field-inline{display:flex;flex-direction:column;gap:5px;font:600 13px Barlow,sans-serif;color:var(--muted)}
+.field-inline input,.field-inline select{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px Barlow,sans-serif}
+.field-inline textarea{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px Barlow,sans-serif;resize:vertical}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:12px}
+.slot{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 8px;font:600 15px Barlow,sans-serif;cursor:pointer;text-align:center}
+.slot small{display:block;margin-top:2px;font:500 12px Barlow,sans-serif;color:var(--muted)}
+.slot:hover:not([disabled]){border-color:var(--grass);box-shadow:inset 0 0 0 1px var(--grass)}
+.slot[disabled]{opacity:.55;cursor:not-allowed;text-decoration:line-through}
+.slot[data-estado="Disponible"]{background:rgba(31,122,77,.1);border-color:rgba(31,122,77,.45)}
+.slot[data-estado="Pendiente"]{background:rgba(242,183,5,.16);border-color:rgba(242,183,5,.6);color:#6b5200}
+.slot[data-estado="Reservado"]{background:rgba(180,35,24,.12);border-color:rgba(180,35,24,.45);color:#8d1d14}
+.slot[data-estado="No disponible"]{background:var(--bg);border-color:var(--line);color:var(--muted)}
+.slot.seleccionado{outline:3px solid var(--lake);outline-offset:1px;background:var(--lake-soft)!important;color:var(--lake)!important;border-color:var(--lake)!important;text-decoration:none!important;opacity:1!important}
+.slot small{pointer-events:none}
+.leyenda-slots{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font:600 12px Barlow,sans-serif;color:var(--muted)}
+.leyenda-slots span{display:inline-flex;align-items:center;gap:6px}
+.leyenda-slots i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);display:inline-block}
+.leyenda-slots .l-disp{background:rgba(31,122,77,.18);border-color:rgba(31,122,77,.5)}
+.leyenda-slots .l-pend{background:rgba(242,183,5,.25);border-color:rgba(242,183,5,.65)}
+.leyenda-slots .l-res{background:rgba(180,35,24,.2);border-color:rgba(180,35,24,.5)}
+.leyenda-slots .l-sel{background:var(--lake-soft);border-color:var(--lake)}
+.reserva-resumen{margin-top:16px;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+.reserva-resumen .meta{margin:0}
+.aviso-pago{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-radius:14px;border:1px solid rgba(242,183,5,.6);background:rgba(242,183,5,.14);color:#5a4600;margin-bottom:14px}
+.aviso-pago b{display:block;font-size:15px}
+.aviso-pago .meta{color:#6b5200;margin:2px 0 0}
+.boleta-caja{padding:0;max-width:420px;width:100%}
+.boleta{background:#fffdf7;color:#20261f;padding:22px 24px;font-family:"Courier New",monospace;position:relative;border-radius:4px}
+.boleta::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle at 8px 0,transparent 8px,#fffdf7 8.5px) repeat-x;background-size:16px 8px}
+.boleta h3{margin:0 0 2px;font:800 20px "Barlow Condensed",sans-serif;letter-spacing:.06em;text-align:center;color:#20261f}
+.boleta .b-sub{text-align:center;font-size:11px;letter-spacing:.12em;margin-bottom:12px;color:#5a6455}
+.boleta .b-linea{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0}
+.boleta .b-sep{border:0;border-top:1px dashed #a9b0a1;margin:10px 0}
+.boleta .b-total{font-weight:800;font-size:16px}
+.boleta .b-numero{text-align:center;font-weight:800;font-size:13px;letter-spacing:.08em;margin:8px 0 2px}
+.boleta .b-pie{text-align:center;font-size:10.5px;margin-top:12px;color:#5a6455;line-height:1.5}
+.boleta .b-detalle{font-size:11px;color:#5a6455;margin-top:6px;line-height:1.5}
+.slot-acciones{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn-mini{border:0;border-radius:8px;padding:7px 12px;font:600 13px Barlow,sans-serif;cursor:pointer;background:var(--grass);color:#fff}
+.btn-mini.rechazar{background:#b42318}
+.btn-mini:disabled{background:var(--muted);cursor:not-allowed}
+@media (max-width:820px){.grid-reserva{grid-template-columns:1fr}}
+@media (max-width:520px){.grid-2{grid-template-columns:1fr}}
+@media (max-width:820px){#mapa{height:340px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- Áreas de la plataforma ---------- */
+.area-pill{
+ display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;
+ font:700 12px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+ padding:6px 14px;border-radius:999px;
+ background:rgba(242,183,5,.95);color:var(--ichu-ink);
+ box-shadow:0 6px 18px rgba(0,0,0,.18);
+}
+.area-pill.usuario{background:rgba(207,228,238,.95);color:#0B3C5D}
+.area-pill.admin{background:rgba(31,122,77,.95);color:#fff}
+nav .nav-grupo{
+ display:flex;align-items:center;gap:2px;padding:3px 8px 3px 4px;
+ border-radius:999px;background:rgba(255,255,255,.08);
+ border:1px solid rgba(255,255,255,.16);
+}
+nav .nav-grupo[hidden]{display:none}
+nav .nav-area{
+ font:700 10px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;
+ opacity:.72;padding:0 6px;white-space:nowrap;
+}
+.publico-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.publico-cta[hidden]{display:none}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.admin-tabs button{
+ border:1px solid var(--line);background:var(--surface);color:var(--ink);
+ border-radius:999px;padding:9px 16px;font:600 14px Barlow,sans-serif;cursor:pointer;
+ transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.admin-tabs button:hover{border-color:var(--grass)}
+.admin-tabs button[aria-pressed="true"]{background:var(--lake);color:#fff;border-color:var(--lake)}
+.admin-panel[hidden]{display:none}
+.admin-metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.metrica{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 18px;box-shadow:0 10px 30px rgba(7,35,52,.09)}
+.metrica b{display:block;font:800 34px "Barlow Condensed",sans-serif;color:var(--lake);line-height:1}
+.metrica span{display:block;margin-top:4px;color:var(--muted);font:700 12px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.admin-form{display:flex;flex-direction:column;gap:12px}
+.admin-form .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-check{flex-direction:row!important;align-items:center;gap:8px!important}
+.admin-check input{width:auto;padding:0}
+@media (max-width:820px){nav .nav-area{display:none}nav .nav-grupo{padding:3px 5px}}
+
+/* ---------- Niveles y recomendaciones ---------- */
+.filtro-niveles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip-nivel{
+ border:1px solid var(--line);background:var(--surface);color:var(--ink);
+ border-radius:999px;padding:9px 18px;font:600 15px Barlow,sans-serif;cursor:pointer;
+ transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease;
+}
+.chip-nivel:hover{border-color:var(--grass);transform:translateY(-1px)}
+.chip-nivel[aria-pressed="true"]{background:var(--grass);border-color:var(--grass);color:#fff;box-shadow:0 6px 16px rgba(31,122,77,.25)}
+.estrellas{color:#F2B705;font-size:17px;letter-spacing:2px;line-height:1;white-space:nowrap}
+.estrellas .vacia{color:var(--muted);opacity:.45}
+.rec-linea{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.rec-linea .meta{margin:0}
+.rec-bloque{display:flex;flex-direction:column;gap:4px}
+.rec-label{font:600 13px Barlow,sans-serif;color:var(--muted)}
+.rec-estrellas{display:flex;gap:4px}
+.rec-estrellas button{
+ background:transparent;border:0;font-size:30px;line-height:1;color:var(--line);
+ cursor:pointer;padding:0 2px;transition:color .12s ease,transform .12s ease;
+}
+.rec-estrellas button:hover{transform:scale(1.12)}
+.rec-estrellas button[aria-pressed="true"]{color:#F2B705}
+.rec-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.rec-item p{margin:8px 0 0}
+.rec-cabecera{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.modal form.rec-form{padding:0;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.rec-form[hidden]{display:none}
+#recComentario{
+ font:500 15px Barlow,sans-serif;padding:11px 12px;border-radius:10px;
+ border:1px solid var(--line);background:var(--bg);color:var(--ink);
+ resize:vertical;min-height:84px;
+}
+.rec-login{margin-top:8px}
+.frec-lista{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.frec-fila{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2fr) auto;gap:12px;align-items:center}
+.frec-nombre{font-weight:600}
+.frec-barra{background:var(--line);border-radius:999px;height:14px;overflow:hidden}
+.frec-barra i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--lake),var(--grass))}
+.frec-datos{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);white-space:nowrap}
+@media(max-width:640px){.frec-fila{grid-template-columns:1fr auto}.frec-barra{grid-column:1/-1}}
+.perfil-cabecera{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+</style>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/app.js" defer></script>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="logo">JUEGA <b>YA</b></div>
+   <nav role="tablist" aria-label="Áreas de la plataforma">
+    <span class="nav-grupo" id="grupoPublico">
+     <span class="nav-area">Público</span>
+     <button role="tab" aria-selected="true" data-tab="canchas">Canchas</button>
+     <button role="tab" aria-selected="false" data-tab="jugadores">Jugadores</button>
+    </span>
+    <span class="nav-grupo" id="grupoUsuarios" hidden>
+     <button role="tab" aria-selected="false" data-tab="partidos" id="navPartidos" hidden>Partidos</button>
+     <button role="tab" aria-selected="false" data-tab="reservas" id="navReservas" hidden>Reservar</button>
+     <button role="tab" aria-selected="false" data-tab="perfil" id="navPerfil" hidden>Perfil</button>
+    </span>
+    <span class="nav-grupo" id="grupoAdmin" hidden>
+     <span class="nav-area" id="navAreaAdmin">Mi panel</span>
+     <button role="tab" aria-selected="false" data-tab="encargado" id="navEncargado" hidden>Mi panel</button>
+    </span>
+   </nav>
+   <div class="auth" id="auth"></div>
+  </div>
+  <form class="buscar-top" id="buscarPersonasTop" hidden>
+   <label class="buscar-top-label" for="buscarTopNombre">Buscar personas</label>
+   <input type="search" id="buscarTopNombre" placeholder="Nombre o apellido" autocomplete="off">
+   <button type="submit">Buscar</button>
+  </form>
+  <div class="hero">
+   <p class="area-pill" id="areaActual">Área pública · Explora sin cuenta</p>
+   <h1>Encuentra cancha y arma tu partido</h1>
+   <p>Fútbol y vóley, para varones y mujeres. Elige tu nivel y tu puesto, y únete.</p>
+   <div class="publico-cta" id="publicoCta">
+    <button class="auth-btn" type="button" id="ctaEntrar">Iniciar sesión</button>
+    <button class="auth-btn ghost" type="button" id="ctaRegistrar">Crear cuenta gratis</button>
+   </div>
+   <div class="filters">
+    <div class="filtro-mapa" id="filtroMapa" hidden>
+     <span class="filter-label">Deporte en el mapa:</span>
+     <div class="seg" id="fDep" aria-label="Filtrar canchas por deporte"></div>
+    </div>
+    <p class="filter-hint" id="filtroAviso">
+     Inicia sesión para filtrar las canchas por deporte en el mapa.
+    </p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section id="canchas">
+  <div class="grid">
+   <div class="list" id="lista"></div>
+   <div class="mapbox">
+    <div id="mapa" role="region" aria-label="Mapa de canchas en Puno"></div>
+    <div class="detail" id="detalle"></div>
+   </div>
+  </div>
+ </section>
+
+ <section id="jugadores" hidden>
+  <div class="filtro-niveles" id="jNiveles" role="group" aria-label="Nivel de habilidad">
+   <button type="button" class="chip-nivel" data-nivel="Todos los niveles" aria-pressed="true">Todos los niveles</button>
+   <button type="button" class="chip-nivel" data-nivel="Principiante" aria-pressed="false">Principiante</button>
+   <button type="button" class="chip-nivel" data-nivel="Intermedio" aria-pressed="false">Intermedio</button>
+   <button type="button" class="chip-nivel" data-nivel="Avanzado" aria-pressed="false">Avanzado</button>
+  </div>
+  <div class="bar filtros-jugadores">
+   <select id="jGen" aria-label="Género"><option>Varones y mujeres</option><option>Varón</option><option>Mujer</option></select>
+   <select id="jPuesto" aria-label="Puesto"><option>Todos los puestos</option></select>
+  </div>
+  <div id="jugs"></div>
+ </section>
+
+ <section id="partidos" hidden>
+  <div class="bar">
+   <div class="meta" id="partidosInfo">Inicia sesión para unirte a un partido.</div>
+  </div>
+  <div class="list" id="parts"></div>
+ </section>
+
+ <section id="reservas" hidden>
+  <div class="panel-head">
+   <div>
+    <h2>Reservar una cancha</h2>
+    <p class="meta">Elige la cancha y la fecha. Los horarios ocupados se muestran bloqueados; tu solicitud queda pendiente hasta que el encargado la acepte.</p>
+   </div>
+  </div>
+  <div class="bar">
+   <label class="field-inline">Cancha
+    <select id="rCancha" aria-label="Cancha a reservar"></select>
+   </label>
+   <label class="field-inline">Fecha
+    <input type="date" id="rFecha" aria-label="Fecha de la reserva">
+   </label>
+   <button class="cta" type="button" id="rVer">Ver disponibilidad</button>
+  </div>
+  <div class="bar">
+   <label class="field-inline">Tipo de reserva
+    <select id="rVisibilidad" aria-label="Visibilidad de la reserva">
+     <option value="PRIVADA">Privada (solo yo)</option>
+     <option value="PUBLICA">Pública (otros pueden unirse)</option>
+    </select>
+   </label>
+   <label class="field-inline">Forma de pago
+    <select id="rPago" aria-label="Forma de pago">
+     <option value="ORGANIZADOR">Yo pago toda la cancha</option>
+     <option value="DIVIDIDA">Dividida entre los jugadores</option>
+     <option value="APUESTA">Apuesta: pierden y pagan</option>
+    </select>
+   </label>
+   <label class="field-inline">Cupo de jugadores
+    <input type="number" id="rCupo" min="2" max="30" value="10" aria-label="Cupo de jugadores">
+   </label>
+  </div>
+  <p class="meta" id="rCondiciones"></p>
+  <div id="rAvisos"></div>
+  <div class="panel" id="rMapaPanel" style="margin-top:18px;margin-bottom:18px">
+   <h2>Ubicación de la cancha</h2>
+   <p class="meta" id="rDireccion">Selecciona una cancha para ver su ubicación.</p>
+   <div id="rMapa" role="region" aria-label="Mapa de la cancha seleccionada para reservar"
+        style="height:320px;margin-top:12px;border-radius:14px;overflow:hidden"></div>
+  </div>
+  <div class="grid-reserva">
+   <div class="panel">
+    <h2>Disponibilidad</h2>
+    <p class="meta" id="rInfo">Selecciona una cancha y una fecha.</p>
+    <div class="slots" id="rSlots"></div>
+    <div class="leyenda-slots" aria-label="Estados de los horarios">
+     <span><i class="l-disp"></i>Disponible</span>
+     <span><i class="l-pend"></i>Pendiente</span>
+     <span><i class="l-res"></i>Reservado</span>
+     <span><i class="l-sel"></i>Seleccionado</span>
+    </div>
+    <div class="reserva-resumen">
+     <p class="meta" id="rResumenTexto">Selecciona uno o varios horarios (pueden no ser seguidos).</p>
+     <button class="cta" type="button" id="rSolicitar" disabled>Solicitar Reserva</button>
+    </div>
+   </div>
+   <div class="panel">
+    <h2>Mis solicitudes</h2>
+    <div class="list" id="misReservas"></div>
+   </div>
+  </div>
+  <div class="panel" style="margin-top:20px">
+   <h2>Mis solicitudes de cambio</h2>
+   <p class="meta">Postergaciones o anulaciones que enviaste al encargado.</p>
+   <div class="list" id="misCambios"></div>
+  </div>
+  <div class="panel" style="margin-top:20px">
+   <h2>Reservas públicas</h2>
+   <p class="meta">Reservas de otros jugadores abiertas para que te unas al partido.</p>
+   <div class="list" id="reservasPublicas"></div>
+  </div>
+ </section>
+
+ <section id="perfil" hidden>
+  <div class="panel-head">
+   <div>
+    <p class="area-pill usuario">Mi cuenta</p>
+    <h2>Perfil</h2>
+    <p class="meta" id="perfilDescripcion">Busca personas por su nombre, envíales una solicitud de amistad y revisa tu lista de amigos.</p>
+   </div>
+  </div>
+
+  <form class="bar" id="perfilBusqueda">
+   <label class="field-inline" style="flex:1;min-width:240px">Buscar por nombre o apellido
+    <input type="search" id="perfilNombre" placeholder="Ej. Luis Mamani" autocomplete="off" required>
+   </label>
+   <button class="cta" type="submit" id="perfilBuscar">Buscar persona</button>
+  </form>
+  <div id="perfilResultado"></div>
+
+  <div class="admin-tabs" id="perfilTabs" role="tablist" aria-label="Secciones de mi perfil">
+   <button type="button" data-ptab="mi" aria-pressed="true">Mi perfil</button>
+   <button type="button" data-ptab="amigos" id="perfilTabAmigos" aria-pressed="false">Amigos (<span id="numAmigos">0</span>)</button>
+   <button type="button" data-ptab="solicitudes" id="perfilTabSolicitudes" aria-pressed="false">Solicitudes (<span id="numSolicitudes">0</span>)</button>
+  </div>
+
+  <div id="perfilMi"></div>
+  <div id="perfilAmigos" hidden></div>
+  <div id="perfilSolicitudes" hidden></div>
+ </section>
+
+ <section id="encargado" hidden>
+
+  <div id="panelEncargado" hidden>
+   <div class="panel-head">
+    <div>
+     <p class="area-pill admin">Área del encargado</p>
+     <h2>Mi cancha</h2>
+     <p class="meta">Administra solo tus canchas: horarios, deportes, solicitudes, cambios y boletas.</p>
+    </div>
+   </div>
+
+   <div class="admin-tabs" id="encTabs" role="tablist" aria-label="Secciones de mi cancha">
+    <button type="button" data-enc="resumen" aria-pressed="true">Resumen</button>
+    <button type="button" data-enc="canchas" aria-pressed="false">Mis canchas</button>
+    <button type="button" data-enc="reservas" aria-pressed="false">Reservas</button>
+    <button type="button" data-enc="cambios" aria-pressed="false">Cambios</button>
+    <button type="button" data-enc="boletas" aria-pressed="false">Boletas</button>
+   </div>
+
+   <div class="admin-panel" data-enc-panel="resumen">
+    <div class="admin-metricas" id="encMetricas"></div>
+    <div class="panel">
+     <h2>Solicitudes pendientes</h2>
+     <p class="meta">Solicitudes de tus canchas que esperan tu aceptación.</p>
+     <div class="list" id="encPendientes"></div>
+    </div>
+   </div>
+
+   <div class="admin-panel" data-enc-panel="canchas" hidden>
+    <div class="grid-reserva">
+     <div class="panel">
+      <h2>Mis canchas</h2>
+      <p class="meta">Selecciona una cancha para editar sus datos y los deportes que admite.</p>
+      <div class="list" id="adminCanchas"></div>
+     </div>
+     <div class="panel">
+      <h2>Editar cancha</h2>
+      <form id="adminCanchaForm" class="admin-form">
+       <input type="hidden" id="acId">
+       <label class="field-inline">Nombre
+        <input type="text" id="acNombre" maxlength="80" required>
+       </label>
+       <label class="field-inline">Dirección
+        <input type="text" id="acDireccion" maxlength="120" required>
+       </label>
+       <label class="field-inline">Referencias de ubicación
+        <input type="text" id="acReferencias" maxlength="200" placeholder="Frente al mercado, a dos cuadras de la plaza">
+       </label>
+       <label class="field-inline">Detalles
+        <textarea id="acDetalles" rows="2" maxlength="255" placeholder="Techada, vestuarios, estacionamiento"></textarea>
+       </label>
+       <div class="grid-2">
+        <label class="field-inline">Superficie
+         <select id="acSuperficie">
+          <option>Grass sintético</option>
+          <option>Grass natural</option>
+          <option>Losa de cemento</option>
+          <option>Parquet</option>
+         </select>
+        </label>
+        <label class="field-inline">Precio por hora (S/)
+         <input type="number" id="acPrecio" min="1" step="0.5" required>
+        </label>
+       </div>
+       <div class="grid-2">
+        <label class="field-inline">Teléfono
+         <input type="tel" id="acTelefono" maxlength="15">
+        </label>
+        <label class="field-inline admin-check">¿Techada?
+         <input type="checkbox" id="acTechada">
+        </label>
+       </div>
+       <div class="grid-2">
+        <label class="field-inline">Apertura
+         <input type="time" id="acInicio" required>
+        </label>
+        <label class="field-inline">Cierre
+         <input type="time" id="acFin" required>
+        </label>
+       </div>
+       <div class="grid-2">
+        <label class="field-inline admin-check">Fútbol
+         <input type="checkbox" id="acFutbol">
+        </label>
+        <label class="field-inline admin-check">Vóley
+         <input type="checkbox" id="acVoley">
+        </label>
+       </div>
+       <p class="meta" id="acInfo"></p>
+       <button class="cta" type="submit" id="acGuardar">Guardar cancha</button>
+      </form>
+     </div>
+    </div>
+    <div class="panel" style="margin-top:18px">
+     <h2>Horario de atención</h2>
+     <label class="field-inline">Cancha
+      <select id="eCancha" aria-label="Cancha del encargado"></select>
+     </label>
+     <div class="bar" style="margin-top:12px">
+      <label class="field-inline">Apertura
+       <input type="time" id="eInicio">
+      </label>
+      <label class="field-inline">Cierre
+       <input type="time" id="eFin">
+      </label>
+      <button class="cta" type="button" id="eGuardar">Guardar horario</button>
+     </div>
+     <p class="meta" id="eInfo"></p>
+    </div>
+   </div>
+
+   <div class="admin-panel" data-enc-panel="reservas" hidden>
+    <div class="panel">
+     <h2>Solicitudes de reserva</h2>
+     <p class="meta">Acepta o rechaza solicitudes solo de tus canchas.</p>
+     <div class="list" id="encSolicitudes"></div>
+    </div>
+   </div>
+
+   <div class="admin-panel" data-enc-panel="cambios" hidden>
+    <div class="panel">
+     <h2>Postergaciones y anulaciones</h2>
+     <p class="meta">Solicitudes de cambio enviadas por los jugadores de tus canchas.</p>
+     <div class="list" id="encCambios"></div>
+    </div>
+   </div>
+
+   <div class="admin-panel" data-enc-panel="boletas" hidden>
+    <div class="panel">
+     <h2>Boletas emitidas</h2>
+     <p class="meta">Comprobantes generados cuando el jugador realizó el pago.</p>
+     <div class="list" id="encBoletas"></div>
+    </div>
+   </div>
+  </div>
+
+  <div id="panelAdmin" hidden>
+   <div class="panel-head">
+    <div>
+     <p class="area-pill admin">Área del administrador</p>
+     <h2>Administración de JuegaYa</h2>
+     <p class="meta">Controla usuarios, contraseñas y partidos. El administrador no gestiona reservas ni canchas.</p>
+    </div>
+   </div>
+
+   <div class="admin-tabs" id="adminTabs" role="tablist" aria-label="Secciones de administración">
+    <button type="button" data-admin="resumen" aria-pressed="true">Resumen</button>
+    <button type="button" data-admin="frecuencia" aria-pressed="false">Frecuencia</button>
+    <button type="button" data-admin="jugadores" aria-pressed="false">Usuarios</button>
+    <button type="button" data-admin="partidos" aria-pressed="false">Partidos</button>
+   </div>
+
+   <div class="admin-panel" data-admin-panel="resumen">
+    <div class="admin-metricas" id="adminMetricas"></div>
+    <div class="panel">
+     <h2>Canchas más solicitadas</h2>
+     <p class="meta">Ranking por cantidad de reservas y solicitudes de cambio.</p>
+     <div id="adminFrecuenciaResumen"></div>
+    </div>
+   </div>
+
+   <div class="admin-panel" data-admin-panel="frecuencia" hidden>
+    <div class="panel">
+     <h2>Frecuencia de reservas por cancha</h2>
+     <p class="meta">Todas las canchas ordenadas por reservas registradas y solicitudes de cambio.</p>
+     <div id="adminFrecuencia"></div>
+    </div>
+   </div>
+
+   <div class="admin-panel" data-admin-panel="jugadores" hidden>
+    <div class="panel">
+     <h2>Usuarios registrados</h2>
+     <p class="meta">Cambia roles, suspende o reactiva cuentas y restablece contraseñas. La cuenta administradora no se puede modificar.</p>
+     <div class="list" id="adminJugadores"></div>
+    </div>
+   </div>
+
+   <div class="admin-panel" data-admin-panel="partidos" hidden>
+    <div class="panel">
+     <h2>Partidos</h2>
+     <p class="meta">Marca partidos como jugados, cancélalos o reábrelos.</p>
+     <div class="list" id="adminPartidos"></div>
+    </div>
+   </div>
+  </div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog class="modal" id="loginModal" aria-labelledby="loginTitulo">
+ <form id="loginForm">
+  <h2 id="loginTitulo">Iniciar sesión</h2>
+  <label>Correo o celular
+   <input type="text" id="correo" autocomplete="username" required placeholder="tucorreo@mail.com o 999999999">
+  </label>
+  <label>Contraseña
+   <input type="password" id="clave" autocomplete="current-password" required placeholder="Tu contraseña">
+  </label>
+  <p class="error" id="loginError" hidden></p>
+  <div class="modal-actions">
+   <button type="button" class="btn-ghost" id="cancelarLogin">Cancelar</button>
+   <button type="submit" class="cta" id="btnLoginSubmit">Entrar</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog class="modal" id="registroModal" aria-labelledby="registroTitulo">
+ <form id="registroForm">
+  <h2 id="registroTitulo">Crear cuenta</h2>
+  <p class="hint">Regístrate para unirte a los partidos o para administrar tu cancha. Elige tu tipo de cuenta.</p>
+  <label>Tipo de cuenta
+   <select id="regRol" required>
+    <option value="JUGADOR">Jugador</option>
+    <option value="ENCARGADO">Encargado de cancha</option>
+   </select>
+  </label>
+  <div class="grid-2">
+   <label>Nombres
+    <input type="text" id="regNombres" autocomplete="given-name" maxlength="60" required>
+   </label>
+   <label>Apellidos
+    <input type="text" id="regApellidos" autocomplete="family-name" maxlength="60" required>
+   </label>
+  </div>
+  <div class="grid-2">
+   <label>Género
+    <select id="regGenero" required>
+     <option value="Varón">Varón</option>
+     <option value="Mujer">Mujer</option>
+    </select>
+   </label>
+   <label>Fecha de nacimiento
+    <input type="date" id="regFechaNac">
+   </label>
+  </div>
+  <label>Celular
+   <input type="tel" id="regCelular" inputmode="tel" maxlength="15" placeholder="999999999">
+  </label>
+  <label>Correo
+   <input type="email" id="regCorreo" autocomplete="email" maxlength="80" required placeholder="tucorreo@mail.com">
+  </label>
+  <label>Contraseña
+   <input type="password" id="regClave" autocomplete="new-password" minlength="6" required placeholder="Mínimo 6 caracteres">
+  </label>
+
+  <div id="regCanchaCampos" hidden>
+   <p class="hint">Datos de la cancha que vas a administrar.</p>
+   <label>Nombre de la cancha
+    <input type="text" id="regCanchaNombre" maxlength="80" placeholder="Ej. Complejo Deportivo Puno">
+   </label>
+   <label>Dirección
+    <input type="text" id="regCanchaDireccion" maxlength="120" placeholder="Ej. Jr. Lima 450, Puno">
+   </label>
+   <label>Referencias de ubicación
+    <input type="text" id="regCanchaReferencias" maxlength="200" placeholder="Ej. Frente al mercado, a dos cuadras de la plaza">
+   </label>
+   <label>Detalles de la cancha
+    <textarea id="regCanchaDetalles" rows="3" maxlength="255" placeholder="Ej. Cancha techada con grass sintético, vestuarios y estacionamiento"></textarea>
+   </label>
+   <div class="grid-2">
+    <label>Superficie
+     <select id="regCanchaSuperficie">
+      <option>Grass sintético</option>
+      <option>Grass natural</option>
+      <option>Losa de cemento</option>
+      <option>Parquet</option>
+     </select>
+    </label>
+    <label>Precio por hora (S/)
+     <input type="number" id="regCanchaPrecio" min="1" step="0.5" value="30">
+    </label>
+   </div>
+  </div>
+
+  <p class="error" id="registroError" hidden></p>
+  <div class="modal-actions">
+   <button type="button" class="btn-ghost" id="cancelarRegistro">Cancelar</button>
+   <button type="submit" class="cta" id="btnRegistroSubmit">Crear cuenta</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog class="modal" id="interesadosModal" aria-labelledby="interesadosTitulo">
+ <div class="modal-body">
+  <h2 id="interesadosTitulo">Jugadores interesados</h2>
+  <p class="hint" id="interesadosResumen"></p>
+  <div class="list" id="interesadosLista"></div>
+  <div class="modal-actions">
+   <button type="button" class="btn-ghost" id="cerrarInteresados">Cerrar</button>
+  </div>
+ </div>
+</dialog>
+
+<dialog class="modal" id="recomendarModal" aria-labelledby="recomendarTitulo">
+ <div class="modal-body">
+  <h2 id="recomendarTitulo">Recomendaciones</h2>
+  <p class="hint" id="recResumen"></p>
+  <div class="list" id="recLista"></div>
+  <form id="recForm" class="rec-form">
+   <div class="rec-bloque">
+    <span class="rec-label">Tu calificación</span>
+    <div class="rec-estrellas" id="recEstrellas" role="group" aria-label="Calificación en estrellas">
+     <button type="button" data-estrella="1" aria-pressed="false">★</button>
+     <button type="button" data-estrella="2" aria-pressed="false">★</button>
+     <button type="button" data-estrella="3" aria-pressed="false">★</button>
+     <button type="button" data-estrella="4" aria-pressed="false">★</button>
+     <button type="button" data-estrella="5" aria-pressed="false">★</button>
+    </div>
+   </div>
+   <label class="field-inline">Comentario
+    <textarea id="recComentario" rows="3" maxlength="280" placeholder="¿Por qué recomiendas a este jugador?"></textarea>
+   </label>
+   <p class="error" id="recError" hidden></p>
+   <div class="modal-actions">
+    <button type="button" class="btn-ghost" id="cerrarRecomendar">Cerrar</button>
+    <button type="submit" class="cta" id="recEnviar">Publicar recomendación</button>
+   </div>
+  </form>
+ </div>
+</dialog>
+
+<dialog class="modal" id="aceptarModal" aria-labelledby="aceptarTitulo">
+ <form id="aceptarForm" class="modal-body">
+  <h2 id="aceptarTitulo">Aceptar solicitud</h2>
+  <p class="hint" id="aceptarResumen"></p>
+  <input type="hidden" id="aceptarGrupo">
+  <label>Método de pago que verá el jugador
+   <input type="text" id="aceptarMetodo" maxlength="120" required placeholder="Yape / Plin al 951 000 000">
+  </label>
+  <p class="hint">El jugador verá este método de pago y podrá realizar el pago desde su panel.</p>
+  <p class="error" id="aceptarError" hidden></p>
+  <div class="modal-actions">
+   <button type="button" class="btn-ghost" id="cancelarAceptar">Cancelar</button>
+   <button type="submit" class="cta" id="aceptarSubmit">Aceptar y notificar</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog class="modal" id="solicitudModal" aria-labelledby="solicitudTitulo">
+ <form id="solicitudForm" class="modal-body">
+  <h2 id="solicitudTitulo">Solicitar postergación o anulación</h2>
+  <p class="hint" id="solicitudResumen"></p>
+  <input type="hidden" id="solicitudGrupo">
+  <label>Tipo de solicitud
+   <select id="solicitudTipo">
+    <option value="POSTERGACION">Postergación de fecha u hora</option>
+    <option value="ANULACION">Anulación de la reserva</option>
+   </select>
+  </label>
+  <label>Motivo
+   <textarea id="solicitudMotivo" rows="3" maxlength="255" required placeholder="Explica el motivo de tu solicitud"></textarea>
+  </label>
+  <p class="hint">Solo disponible hasta 2 horas antes del inicio de la reserva.</p>
+  <p class="error" id="solicitudError" hidden></p>
+  <div class="modal-actions">
+   <button type="button" class="btn-ghost" id="cancelarSolicitud">Cancelar</button>
+   <button type="submit" class="cta" id="solicitudSubmit">Enviar solicitud</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog class="modal" id="boletaModal" aria-labelledby="boletaTitulo">
+ <div class="modal-body boleta-caja">
+  <h2 id="boletaTitulo" hidden>Boleta</h2>
+  <div id="boletaContenido"></div>
+  <div class="modal-actions">
+   <button type="button" class="btn-ghost" id="cerrarBoleta">Cerrar</button>
+  </div>
+ </div>
+</dialog>
+
+</body>
+</html>

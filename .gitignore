@@ -1,0 +1,23 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Maven
+target/
+*.release*
+
+# Windows
+*.log
+*.out
+*.txt
+*.props
+
+# Java
+*.class
+*.jar
+
+# IDE
+.vscode/
+.cproject
+```
