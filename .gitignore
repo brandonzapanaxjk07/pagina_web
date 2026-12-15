@@ -7,11 +7,13 @@ out/
 target/
 *.release*
 
+# Local configuration (nunca subir a GitHub)
+# Credenciales de base de datos se pasan por variables de entorno
+local-sql.properties
+
 # Windows
 *.log
 *.out
-*.txt
-*.props
 
 # Java
 *.class
@@ -20,4 +22,6 @@ target/
 # IDE
 .vscode/
 .cproject
+# Archivos generados por scripts de prueba
+*.ps1
 ```
